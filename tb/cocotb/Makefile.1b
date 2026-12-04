@@ -1,0 +1,24 @@
+# Makefile.1b - policy_1b unit bench
+#   make -f Makefile.1b WAYS=4
+#   make -f Makefile.1b WAYS=2
+#   make -f Makefile.1b WAYS=8
+
+SIM ?= icarus
+TOPLEVEL_LANG ?= verilog
+
+WAYS ?= 4
+SETS ?= 32
+
+TOPLEVEL = policy_1b
+MODULE   = test_policy_1b
+
+VERILOG_SOURCES = $(PWD)/../../rtl/policy_1b.sv
+
+COMPILE_ARGS += -P policy_1b.WAYS=$(WAYS) -P policy_1b.SETS=$(SETS)
+COMPILE_ARGS += -g2012
+
+export WAYS
+
+SIM_BUILD = sim_build_policy_1b_$(WAYS)w
+
+include $(shell cocotb-config --makefiles)/Makefile.sim

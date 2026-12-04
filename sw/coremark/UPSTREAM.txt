@@ -1,0 +1,51 @@
+EEMBC CoreMark - vendored copy
+==============================
+
+Source   https://github.com/eembc/coremark
+Commit   1f483d5b8316753a742cbf5590caf5bd0a4e4777 (2025-05-01)
+Fetched  2026-10-07
+License  LICENSE.md: Apache License 2.0 for the software, plus EEMBC's
+         CoreMark Acceptable Use Agreement for the CoreMark trademark
+         (a result may be called a "CoreMark" score only for unmodified
+         benchmark sources and a run of at least 10 seconds).
+
+UNMODIFIED (byte-identical to the commit above; check with md5sum):
+  core_list_join.c  9007fe7861b60ee6f210d156b62974c8
+  core_main.c       4a9e6dadce1ac3866381021fbe843fc9
+  core_matrix.c     5fa21a0f7c3964167c9691db531ca652
+  core_state.c      fb49e7605c125306575a83f14f5798ac
+  core_util.c       45540ba2145adea1ec7ea2c72a1fbbcb
+  coremark.h        b0ec69b6c8e75853d06accb3b1bcf534
+  LICENSE.md, README.md
+
+Note: upstream's own coremark.md5 lists coremark.h as 8ca974c0...; that
+list predates upstream commit 4ee6eca (2023-10-06), which fixed a typo in
+a comment ("ultithread" -> "multithread") and nothing else. The copy here
+is the current upstream file.
+
+THE PORT (riscv-cpu/, the only files the run rules allow changing):
+  core_portme.h  from barebones/: no FP, no time.h, MEM_STATIC, 32-bit types
+                 (HAS_FLOAT overridable: the board build sets 1)
+  core_portme.c  from barebones/: timer = mcycle at 100 MHz; memset/memcpy;
+                 BOARD: banner + LEDs (portable_init/fini), exact-rate line
+  ee_printf.c    from barebones/: uart_send_char -> tb_isa console (tohost);
+                 BOARD: HDMI text console + PL UART; fcvtbuf/ecvtbuf (ours,
+                 for %f - upstream's barebones takes them from cvt.c)
+  Makefile       ours: sw/bench crt0.S + link.ld, -O3 rv32im_zicsr (-O2 until 2026-10-08);
+                 `make board`: 4000 iterations, -DBOARD -DHAS_FLOAT=1
+  link_board.ld  ours: the board build's map (.tohost after the code)
+The simulation build (`make`) is byte-identical to before the board
+additions (checked 2026-10-09 at -O2 and -O3).
+
+ON THE BOARD (2026-10-09, kit_a165ae1 with the program memory replaced by
+scripts/bram_patch.tcl - the same routed circuit as the tested bitstream):
+4000 iterations, 13.75 s, all CRCs correct, "Correct operation
+validated": 290.861 iterations/s = 2.909 CoreMark/MHz; Total ticks
+1375226179 = tb/tb_board_coremark.sv's RTL replay, to the cycle (image
+coremark_board_2026-10-09_int.hex, integer report).
+
+A run shorter than 10 s prints "ERROR! Must execute for at least 10
+secs" and "Errors detected": expected in simulation. The run is correct
+when the CRCs match CoreMark's references for the performance run
+(seeds 0,0,0x66, 2000 bytes): seedcrc 0xe9f5, crclist 0xe714,
+crcmatrix 0x1fd7, crcstate 0x8e3a.
