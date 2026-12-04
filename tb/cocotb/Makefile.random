@@ -1,0 +1,24 @@
+# Makefile.random - policy_random unit bench
+#   make -f Makefile.random WAYS=4
+#   make -f Makefile.random WAYS=2
+#   make -f Makefile.random WAYS=8
+
+SIM ?= icarus
+TOPLEVEL_LANG ?= verilog
+
+WAYS ?= 4
+SETS ?= 32
+
+TOPLEVEL = policy_random
+MODULE   = test_policy_random
+
+VERILOG_SOURCES = $(PWD)/../../rtl/policy_random.sv
+
+COMPILE_ARGS += -P policy_random.WAYS=$(WAYS) -P policy_random.SETS=$(SETS)
+COMPILE_ARGS += -g2012
+
+export WAYS
+
+SIM_BUILD = sim_build_policy_random_$(WAYS)w
+
+include $(shell cocotb-config --makefiles)/Makefile.sim

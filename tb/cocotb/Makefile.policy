@@ -1,0 +1,26 @@
+# Makefile.policy - run the policy_lru unit bench standalone.
+#   make -f Makefile.policy WAYS=4
+#   make -f Makefile.policy WAYS=2
+#   make -f Makefile.policy WAYS=8
+# SETS is small here - the unit bench only uses set 0
+
+SIM ?= icarus
+TOPLEVEL_LANG ?= verilog
+
+WAYS ?= 4
+SETS ?= 32
+
+TOPLEVEL = policy_lru
+MODULE   = test_policy_lru
+
+VERILOG_SOURCES = $(PWD)/../../rtl/policy_lru.sv
+
+COMPILE_ARGS += -P policy_lru.WAYS=$(WAYS) -P policy_lru.SETS=$(SETS)
+COMPILE_ARGS += -g2012
+
+# pass WAYS through to the python test
+export WAYS
+
+SIM_BUILD = sim_build_policy_lru_$(WAYS)w
+
+include $(shell cocotb-config --makefiles)/Makefile.sim

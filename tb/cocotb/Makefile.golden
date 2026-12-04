@@ -1,0 +1,39 @@
+# Makefile.golden
+#   make -f Makefile.golden WAYS=4 POL=0          # true LRU, WT
+#   make -f Makefile.golden WAYS=4 POL=0 WB=1     # true LRU, WB
+#   make -f Makefile.golden WAYS=4 POL=1          # legacy 1-bit baseline
+#   make -f Makefile.golden WAYS=2 POL=0
+# The DUT is the real cache (rtl/cache.sv + policy modules), wired in
+# tb_cache_top.sv with stat_hit/stat_miss exposed.
+
+SIM ?= icarus
+TOPLEVEL_LANG ?= verilog
+
+SETS ?= 32
+WAYS ?= 4
+POL  ?= 0
+WB   ?= 0
+
+PRE  ?= 1
+
+TOPLEVEL = tb_cache_top
+MODULE   = test_cache_golden
+
+RTL = $(PWD)/../../rtl
+
+VERILOG_SOURCES = $(RTL)/riscv_pkg.sv $(wildcard $(RTL)/policy_*.sv) $(RTL)/cache.sv \
+                  $(RTL)/backing_mem.sv $(PWD)/tb_cache_top.sv
+
+COMPILE_ARGS += -g2012
+COMPILE_ARGS += -P tb_cache_top.SETS=$(SETS) -P tb_cache_top.WAYS=$(WAYS)
+COMPILE_ARGS += -P tb_cache_top.WRITE_BACK=$(WB) -P tb_cache_top.POLICY=$(POL)
+COMPILE_ARGS += -P tb_cache_top.PREREAD=$(PRE)
+
+export SETS
+export WAYS
+export POL
+export WB
+
+SIM_BUILD = sim_build_golden_$(WAYS)w_$(SETS)s_pol$(POL)_wb$(WB)_pre$(PRE)
+
+include $(shell cocotb-config --makefiles)/Makefile.sim

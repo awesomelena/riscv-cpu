@@ -1,0 +1,40 @@
+# simulation, measurement and build outputs (all regenerable)
+work_*/
+results*.csv
+reports/
+*.vcd
+waves.*
+*.log
+*.jou
+.Xil/
+tb/sim*
+tb/cocotb/sim_build*/
+tb/cocotb/results.xml
+tb/cocotb/__pycache__/
+# compiled software (rebuild with make)
+sw/*.elf
+sw/*.bin
+sw/*.dis
+sw/test.hex
+sw/bench/*.hex
+sw/bench/*.elf
+sw/bench/*.dis
+sw/bench/*.bin
+sw/demo/*.elf
+sw/demo/*.bin
+sw/demo/*.dis
+sw/demo/*.lo
+sw/demo/*.slo
+# Vivado: projects, checkpoints, sign-off (regenerate with scripts/board_build.tcl)
+vivado/
+vivado_board/
+vivado_board_*/
+vivado_signoff/
+# external sources (git clone: see scripts/run_riscv_tests.sh, sw/embench/build.sh)
+third_party/
+# editors and local tools
+.vscode/
+.slang/
+# kept outside this repository
+teza/
+gameboy/
