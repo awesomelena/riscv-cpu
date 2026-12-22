@@ -90,10 +90,10 @@ module mem_arbiter (
     end
     always_ff @(posedge clk) if (rst_n) begin
         if (i_req_valid && i_req_we)
-            $fatal(1, "arbiter: the I$ requested a WRITE - lever 17's premise is gone");
+            $fatal(1, "arbiter: the I$ requested a write");
         if ((fifo_push && mem_req_we && !wdata_from_head) || (head_is_write && mem_resp_valid))
             if ({mem_req_wdata, mem_req_wstrb} !== old_w)
-                $fatal(1, "SHADOW: arbiter write data (lever 17) diverged from the old select");
+                $fatal(1, "SHADOW: arbiter write data diverged from the old select");
         if (fifo_push && mem_req_we && wdata_from_head)
             $fatal(1, "arbiter: a write accepted inside another write's data window");
     end

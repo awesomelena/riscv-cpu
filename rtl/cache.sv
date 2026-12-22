@@ -633,10 +633,10 @@ module cache #(
                 if (cpu_resp_mirror !== hz_place({serial_of(cpu_resp_rdata, s_il || s_fp, s_md),
                                                   cpu_resp_rdata[24:20], cpu_resp_rdata[19:15],
                                                   s_jr, s_u2, s_u1}))
-                    $fatal(1, "SHADOW: I$ predecoded hazard mirror (lever 16b) %h vs BRAM word %h",
+                    $fatal(1, "SHADOW: I$ predecoded hazard mirror %h vs BRAM word %h",
                            cpu_resp_mirror, cpu_resp_rdata);
                 if (bram_we != 4'b0000 && bram_we != 4'b1111)
-                    $fatal(1, "cache: partial BRAM write with HZ_MIRROR - lever 16's premise is gone");
+                    $fatal(1, "cache: partial BRAM write while the I$ keeps its hazard mirror");
             end
 `endif
         end else begin : g_no_hz
@@ -707,7 +707,7 @@ module cache #(
     always_ff @(posedge clk) begin
         if (rst_n && (state == IDLE) && !hit &&
             ((bram_we != 4'b0000) || (cpu_req_valid && cpu_req_ready && !cpu_req_we)))
-            $fatal(1, "cache: IDLE BRAM access consumed without a hit - lever 15's premise is gone");
+            $fatal(1, "cache: BRAM data read in IDLE was used without a hit");
     end
 
     always_ff @(posedge clk) begin

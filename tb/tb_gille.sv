@@ -96,17 +96,15 @@ module tb_gille;
   function automatic string bits4(input logic [3:0] b); return $sformatf("%b", b); endfunction
   function automatic string bits3(input logic [2:0] b); return $sformatf("%b", b); endfunction
 
-  // MRU -> LRU order from policy_lru's matrix (row popcount = rank)
+  // MRU -> LRU order: policy_lru's stack of set 0, from the top down
   function automatic string lru_order();
-    string s; int rank [0:3];
-    for (int i = 0; i < 4; i++) rank[i] = $countones(u_lru.g_assoc.order[0][i]);
+    string s; logic [7:0] stk;
+    stk = u_lru.g_assoc.stack[0];
     s = "";
-    for (int r = 3; r >= 0; r--)
-      for (int i = 0; i < 4; i++)
-        if (rank[i] == r) begin
-          s = {s, $sformatf("%0d", i)};
-          if (r > 0) s = {s, ","};
-        end
+    for (int k = 0; k < 4; k++) begin
+      s = {s, $sformatf("%0d", stk[2*k +: 2])};
+      if (k < 3) s = {s, ","};
+    end
     return s;
   endfunction
 

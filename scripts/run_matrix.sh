@@ -222,7 +222,7 @@ if [ "${1:-}" = "--check" ]; then
   build_benches
   run_grid
   if diff -q "$WORK/results_committed.csv" "$TMP" >/dev/null; then
-    echo "DETERMINISM OK: rerun identical to committed results.csv"
+    echo "DETERMINISM OK: rerun identical to results.csv"
     exit 0
   else
     echo "DETERMINISM FAIL: rerun differs from results.csv"

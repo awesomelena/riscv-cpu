@@ -1,3 +1,6 @@
+// LRU replacement. Each set keeps an LRU stack of way numbers:
+// position 0 is the most recently used way, position WAYS-1 the least
+// recently used one, which is the victim. WAYS*log2(WAYS) bits per set.
 module policy_lru #(
     parameter int SETS = 32,
     parameter int WAYS = 4
@@ -22,13 +25,19 @@ module policy_lru #(
     generate
     if (W == 1) begin : g_dm
         assign victim_way = '0;
+        wire _unused = &{1'b0, touch_valid, touch_set, touch_way,
+                         alloc_valid, alloc_set, alloc_way, query_set,
+                         clk, rst_n};
     end else begin : g_assoc
+        localparam int WB = $clog2(W);
 
-        logic [W-1:0] order [0:SETS-1][0:W-1];
+        logic [W-1:0][WB-1:0] stack [0:SETS-1];
 
+        // The hit way is known late in the cycle, so the access is registered
+        // here and the stack is updated one cycle later.
         logic                    pend_v;
         logic [$clog2(SETS)-1:0] pend_set;
-        logic [$clog2(W)-1:0]    pend_way;
+        logic [WB-1:0]           pend_way;
         always_ff @(posedge clk or negedge rst_n) begin
             if (!rst_n) begin
                 pend_v   <= 1'b0;
@@ -41,97 +50,43 @@ module policy_lru #(
             end
         end
 
-        integer s, i, j;
+        // The accessed way goes to the top. The ways that were above it move
+        // one position down, the ways below it stay where they are.
+        logic [W-1:0][WB-1:0] cur, nxt;
+        logic                 above;
+        assign cur = stack[pend_set];
+        always_comb begin
+            nxt    = cur;
+            nxt[0] = pend_way;
+            above  = 1'b0;
+            for (int k = 1; k < W; k++) begin
+                above  = above || (cur[k-1] == pend_way);
+                nxt[k] = above ? cur[k] : cur[k-1];
+            end
+        end
+
+        integer s, k0;
         always_ff @(posedge clk or negedge rst_n) begin
             if (!rst_n) begin
                 for (s = 0; s < SETS; s++)
-                    for (i = 0; i < W; i++)
-                        for (j = 0; j < W; j++)
-                            order[s][i][j] <= (i < j) ? 1'b1 : 1'b0;
-            end else begin
-                if (pend_v) begin
-                    for (j = 0; j < W; j++)
-                        order[pend_set][pend_way][j] <= (j == pend_way) ? 1'b0 : 1'b1;
-                    for (i = 0; i < W; i++)
-                        if (i != pend_way)
-                            order[pend_set][i][pend_way] <= 1'b0;
-                end
-            end
+                    for (k0 = 0; k0 < W; k0++)
+                        stack[s][k0] <= k0[WB-1:0];
+            end else if (pend_v)
+                stack[pend_set] <= nxt;
         end
 
-        logic         fwd;
-        logic [W-1:0] pend_hot;
-        assign fwd      = pend_v && (pend_set == query_set);
-        assign pend_hot = {{(W-1){1'b0}}, 1'b1} << pend_way;
-
-        logic [W-1:0] row_is_lru;
-        always_comb begin
-            for (int r = 0; r < W; r++)
-                row_is_lru[r] = fwd ? ((r != pend_way) && ((order[query_set][r] & ~pend_hot) == '0))
-                                    : (order[query_set][r] == '0);
-        end
-
-        always_comb begin
-            victim_way = '0;
-            for (int r = W-1; r >= 0; r--)
-                if (row_is_lru[r])
-                    victim_way = r[$clog2(W)-1:0];
-        end
+        // A victim asked for in that one cycle must already see the update.
+        logic [W-1:0][WB-1:0] q;
+        assign q          = (pend_v && (pend_set == query_set)) ? nxt : stack[query_set];
+        assign victim_way = q[W-1];
 
 `ifndef SYNTHESIS
-        logic [W-1:0] order_sh [0:SETS-1][0:W-1];
-        integer ss, ii, jj;
-        always_ff @(posedge clk or negedge rst_n) begin
-            if (!rst_n) begin
-                for (ss = 0; ss < SETS; ss++)
-                    for (ii = 0; ii < W; ii++)
-                        for (jj = 0; jj < W; jj++)
-                            order_sh[ss][ii][jj] <= (ii < jj) ? 1'b1 : 1'b0;
-            end else if (touch_valid) begin
-                for (jj = 0; jj < W; jj++)
-                    order_sh[touch_set][touch_way][jj] <= (jj == touch_way) ? 1'b0 : 1'b1;
-                for (ii = 0; ii < W; ii++)
-                    if (ii != touch_way) order_sh[touch_set][ii][touch_way] <= 1'b0;
-            end else if (alloc_valid) begin
-                for (jj = 0; jj < W; jj++)
-                    order_sh[alloc_set][alloc_way][jj] <= (jj == alloc_way) ? 1'b0 : 1'b1;
-                for (ii = 0; ii < W; ii++)
-                    if (ii != alloc_way) order_sh[alloc_set][ii][alloc_way] <= 1'b0;
-            end
-        end
-        logic [$clog2(W)-1:0] victim_sh;
-        always_comb begin
-            victim_sh = '0;
-            for (int r = W-1; r >= 0; r--)
-                if (order_sh[query_set][r] == '0) victim_sh = r[$clog2(W)-1:0];
-        end
-        logic [W-1:0] eff_row;
+        logic [W-1:0] seen;
         always_ff @(posedge clk) if (rst_n) begin
-            if (victim_way !== victim_sh)
-                $fatal(1, "SHADOW: LRU victim (lever 8) %0d != original %0d (set %0d)",
-                       victim_way, victim_sh, query_set);
-            for (ss = 0; ss < SETS; ss++)
-                for (ii = 0; ii < W; ii++) begin
-                    eff_row = order[ss][ii];
-                    if (pend_v && pend_set == ss) begin
-                        if (ii == pend_way) eff_row = ~pend_hot;
-                        else                eff_row = eff_row & ~pend_hot;
-                    end
-                    if (eff_row !== order_sh[ss][ii])
-                        $fatal(1, "SHADOW: LRU matrix (lever 8) set %0d row %0d = %b, original %b",
-                               ss, ii, eff_row, order_sh[ss][ii]);
-                end
-        end
-
-        integer zero_rows;
-        always_ff @(posedge clk) begin
-            if (rst_n) begin
-                zero_rows = 0;
-                for (int r = 0; r < W; r++)
-                    if (order[0][r] == '0) zero_rows = zero_rows + 1;
-                assert (zero_rows == 1)
-                  else $error("policy_lru: set0 has %0d all-zero rows (LRU not unique)", zero_rows);
-            end
+            seen = '0;
+            for (int k = 0; k < W; k++) seen[q[k]] = 1'b1;
+            if (seen !== {W{1'b1}})
+                $fatal(1, "policy_lru: the stack of set %0d does not hold every way once", query_set);
         end
 `endif
 

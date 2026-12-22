@@ -62,15 +62,15 @@ new line and the write-back of a dirty one overlap (about 46 cycles instead of 7
 The replacement algorithm is a separate module behind one small interface (which line was used,
 which line was filled, which line should go). Adding a new algorithm does not touch the cache:
 
-| Algorithm | Idea | LUTs* |
-|---|---|---|
-| LRU | throw out the line that was used longest ago (exact order, a 4×4 bit matrix) | 859 |
-| pseudo-LRU | a tree of 3 bits points to the "older" half | 284 |
-| NRU | one "recently used" bit per line | 210 |
-| 1-bit | one bit per set remembers which half was used last | 126 |
-| FIFO | throw out the line that came in first | 785 |
-| Random | a 16-bit LFSR picks the line | 3 |
-| SLRU | lines start "on probation" and become "protected" after a hit | 467 |
+| Algorithm | Idea | LUTs* | Flip-flops* |
+|---|---|---|---|
+| LRU | throw out the line that was used longest ago (exact order, a stack of way numbers) | 198 | 264 |
+| pseudo-LRU | a tree of 3 bits points to the "older" half | 284 | 96 |
+| NRU | one "recently used" bit per line | 210 | 128 |
+| 1-bit | one bit per set remembers which half was used last | 126 | 33 |
+| FIFO | throw out the line that came in first (a 2-bit counter per set) | 157 | 64 |
+| Random | a 16-bit LFSR picks the line | 3 | 16 |
+| SLRU | lines start "on probation" and become "protected" after a hit | 232 | 329 |
 
 \* cost of the algorithm alone, 4-way data cache with 32 sets. The algorithms follow the definitions
 from my course at ETF and from D. Gille's thesis (KTH, 2007), and they are checked against models
@@ -106,16 +106,17 @@ SiFive's E31, and it includes real caches and the slow 30-cycle memory.
 
 ![Replacement algorithms](docs/img/readme/policies.png)
 
-- **Pseudo-LRU gives the same hit rate as LRU for a third of the logic.** NRU is even a bit better
-  than LRU, at every cache size from 1 to 16 KB.
+- **Pseudo-LRU gives the same hit rate as LRU with about a third of the flip-flops** (96 against
+  264); the number of LUTs is similar. NRU is even a bit better than LRU, at every cache size from
+  1 to 16 KB.
 - **The size of the cache matters much more than the algorithm.** Going from 4 to 8 KB adds almost
   4 points of hit rate; the best algorithm adds about 0.6. The bigger the cache, the less the
   algorithm matters.
 - **No algorithm wins everywhere.** On a loop that touches one more line than the set can hold,
   LRU and FIFO always throw out the line that is needed next, and Random wins. On binary search,
   LRU is best.
-- That is why the board uses an **8 KB 4-way data cache with pseudo-LRU**: it is smaller than the
-  older 4 KB cache with LRU, and faster.
+- That is why the board uses an **8 KB 4-way data cache with pseudo-LRU**: at that size it has more
+  hits than LRU (95.01 % against 94.68 %) and fewer than half of its flip-flops.
 
 ### Branch predictors
 

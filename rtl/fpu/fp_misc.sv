@@ -230,7 +230,7 @@ module fp_misc
 `ifndef SYNTHESIS
     logic [32:0] ip_ref;
     logic        g_ref, st_ref;
-    always_comb begin : lever27_ref
+    always_comb begin : f2i_ref
         exp_t        r;
         logic [34:0] v;
         logic        s;
@@ -243,7 +243,7 @@ module fp_misc
     always_ff @(posedge clk)
         if (rst_n && in_valid && (in_op == MISC_CVTW || in_op == MISC_CVTWU)
             && !ua.nan && !ua.inf && !big1 && {ip1, g1, st1} !== {ip_ref, g_ref, st_ref})
-            $fatal(1, "SHADOW: lever 27 FCVT-to-integer stage 1: %h %b %b, the old formula %h %b %b",
+            $fatal(1, "SHADOW: FCVT-to-integer stage 1: %h %b %b, the old formula %h %b %b",
                    ip1, g1, st1, ip_ref, g_ref, st_ref);
 `endif
 
@@ -391,7 +391,7 @@ module fp_misc
         endcase
     always_ff @(posedge clk)
         if (rst_n && v_pipe[0] && int2e !== int2_ref)
-            $fatal(1, "SHADOW: lever 31 FEQ/FLT/FLE result %h, the old formula %h", int2e, int2_ref);
+            $fatal(1, "SHADOW: FEQ/FLT/FLE result %h, the old formula %h", int2e, int2_ref);
 `endif
     always_ff @(posedge clk) begin
         int3   <= (op_q1 == MISC_CVTW || op_q1 == MISC_CVTWU) ? cvi2 : int2e;

@@ -182,7 +182,7 @@ module backing_mem #(
         for (int s = 0; s < 2; s++)
             if (q_valid[s] && ({q_addr[s], q_we[s], q_wdata[s], q_wstrb[s], q_len[s]}
                             !== {sh_addr[s], sh_we[s], sh_wdata[s], sh_wstrb[s], sh_len[s]}))
-                $fatal(1, "SHADOW: backing_mem queue payload (lever 11) diverged in slot %0d", s);
+                $fatal(1, "SHADOW: backing_mem queue payload diverged in slot %0d", s);
     end
 
     always_ff @(posedge clk) begin

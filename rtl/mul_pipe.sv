@@ -51,7 +51,7 @@ module mul_pipe
     always_ff @(posedge clk) begin
         if (load) ops_v <= 1'b1;
         if (ops_v && ({prod_hi, prod_lo} !== prod_ref[63:0]))
-            $fatal(1, "SHADOW: lever 26 product %016h, a*b %016h (a %09h b %09h)",
+            $fatal(1, "SHADOW: product %016h, a*b %016h (a %09h b %09h)",
                    {prod_hi, prod_lo}, prod_ref[63:0], a_q, b_q);
     end
 `endif

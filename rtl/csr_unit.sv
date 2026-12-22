@@ -244,9 +244,9 @@ module csr_unit #(
 `ifndef SYNTHESIS
     always_ff @(posedge clk) if (rst_n) begin
         if (trap_enabled !== (eff_mtvec != 32'h0))
-            $fatal(1, "SHADOW: trap_enabled (lever 12) diverged from eff_mtvec != 0");
+            $fatal(1, "SHADOW: trap_enabled diverged from eff_mtvec != 0");
         if (mtvec_nz !== (mtvec != 32'h0))
-            $fatal(1, "SHADOW: mtvec_nz (lever 12) diverged from mtvec != 0");
+            $fatal(1, "SHADOW: mtvec_nz diverged from mtvec != 0");
     end
 `endif
 
@@ -337,18 +337,18 @@ module csr_unit #(
     end
     always_ff @(posedge clk) if (rst_n && seen_load) begin
         if ({ro_q, addr_ok_q, rsel_q} !== csr_decode(csr_addr))
-            $fatal(1, "SHADOW: CSR decode (lever 14) does not describe csr_addr %h", csr_addr);
+            $fatal(1, "SHADOW: CSR decode does not describe csr_addr %h", csr_addr);
         if ((csr_rdata !== o_rdata) || (addr_ok !== o_ok))
-            $fatal(1, "SHADOW: CSR read (lever 13) %h vs %h for csr_addr %h", csr_rdata, o_rdata, csr_addr);
+            $fatal(1, "SHADOW: CSR read %h vs %h for csr_addr %h", csr_rdata, o_rdata, csr_addr);
         if ((eff_mcycle !== o_mcycle) || (eff_minstret !== o_minstret))
-            $fatal(1, "SHADOW: effective counters (lever 13) diverged");
+            $fatal(1, "SHADOW: effective counters diverged");
     end
     always_ff @(posedge clk) if (rst_n) begin
         for (int k = 0; k < NR; k++)
             if (wr_q[k] !== (we_q && WRITABLE[k] && (waddr_q == r_addr(k))))
-                $fatal(1, "SHADOW: pending-write flag %0d (lever 13) diverged", k);
+                $fatal(1, "SHADOW: pending-write flag %0d diverged", k);
         if ((mcycle_p1 !== mcycle + 64'd1) || (minstret_p1 !== minstret + 64'd1))
-            $fatal(1, "SHADOW: +1 twin counters (lever 13) diverged");
+            $fatal(1, "SHADOW: +1 twin counters diverged");
     end
 `endif
 

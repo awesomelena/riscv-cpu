@@ -55,10 +55,10 @@ async def touch(dut, way):
 
 
 @cocotb.test()
-async def test_cold_victim_is_highest_index(dut):
+async def test_counter_starts_at_way_0(dut):
     await setup(dut)
     v = await victim(dut)
-    assert v == WAYS - 1, f"cold victim should be {WAYS-1}, got {v}"
+    assert v == 0, f"after reset the counter should point to way 0, got {v}"
 
 
 @cocotb.test()

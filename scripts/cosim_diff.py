@@ -1,4 +1,15 @@
 #!/usr/bin/env python3
+# Compares one program run on my processor with the same run on Spike,
+# the reference RISC-V simulator.
+#
+# How to run:
+#   python3 cosim_diff.py spike.log dut.trace
+#
+# spike.log = instructions executed by Spike
+# dut.trace = instructions executed by the processor
+#
+# Exit code 0 = both runs are the same
+# Exit code 1 = they differ, and the first difference is printed
 
 import re
 import sys
@@ -74,7 +85,7 @@ def check_fp(fwrites, tohost_idx, ftrace_path):
 
 def main():
     if len(sys.argv) < 3:
-        sys.exit(__doc__)
+        sys.exit("usage: python3 cosim_diff.py spike.log dut.trace")
     ref, tohost_idx, fwrites = parse_spike(sys.argv[1])
     dut = parse_dut(sys.argv[2])
     ftrace = sys.argv[3] if len(sys.argv) > 3 else None

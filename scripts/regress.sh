@@ -166,7 +166,7 @@ cosim cosim_fpdmem_fpu2 "$ROOT/work_isa/fp_dmem.elf"   WB=1 PRED=5 FPU=2   # FLD
 
 
 fpu_units() {   # name unit N
-  local name=$1 unit=$2 n=$3
+  local name=$1 unit=$2 n=${3:-}
   want "$name" || return 0
   WORK="$LOG/$name" bash "$ROOT/tb/fpu/run_units.sh" $unit $n > "$LOG/$name.log" 2>&1
   local line; line=$(grep -E '_TEST: (ALL PASS|[0-9]+ FAILED)' "$LOG/$name.log" | tail -1)

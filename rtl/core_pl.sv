@@ -476,7 +476,7 @@ module core_pl
 
 `ifndef SYNTHESIS
   always_ff @(posedge clk) if (rst_n && (stall !== (stall_load_use || stall_mul_use || stall_late || stall_ld_jalr)))
-    $fatal(1, "SHADOW: precomputed stall (lever 5) = %b, original = %b at pc_id=%08h",
+    $fatal(1, "SHADOW: precomputed stall = %b, original = %b at pc_id=%08h",
            stall, stall_load_use || stall_mul_use || stall_late || stall_ld_jalr, pc_id);
 `endif
 
@@ -628,7 +628,7 @@ module core_pl
   always_ff @(posedge clk) if (rst_n && valid_x &&
       ({pred_taken_x, pred_target_x} !== {pred_taken_x_sh, pred_target_x_sh}
        || (is_csr_x && {csr_op_x, csr_imm_x, csr_addr_x} !== {csr_op_x_sh, csr_imm_x_sh, csr_addr_x_sh})))
-    $fatal(1, "SHADOW: ID/EX payload (lever 4) diverged at pc=%08h", pc_x);
+    $fatal(1, "SHADOW: ID/EX payload diverged at pc=%08h", pc_x);
 `endif
 
   (* dont_touch = "true" *) logic [31:0] result_m;
@@ -673,7 +673,7 @@ module core_pl
 `ifndef SYNTHESIS
   always_ff @(posedge clk)
     if (rst_n && (alu_a !== (alu_a_pc_x ? pc_x : fwd_rs1) || alu_b !== (alu_b_imm_x ? imm_x : fwd_rs2)))
-      $fatal(1, "SHADOW: lever 24 ALU operands diverged at pc=%08h", pc_x);
+      $fatal(1, "SHADOW: ALU operands diverged at pc=%08h", pc_x);
 `endif
 
   alu u_alu (.op(alu_op_x), .a(alu_a), .b(alu_b), .y(alu_y));
@@ -743,7 +743,7 @@ module core_pl
   always_ff @(posedge clk) if (rst_n && valid_x && !late_x && !halted && (
         (is_branch_x && ((!br_fwd1_m && br_fwd1_w) || (!br_fwd2_m && br_fwd2_w))) ||
         (is_jalr_x && !br_tgt1_m && br_tgt1_w)) && (result_w_br !== result_w))
-    $fatal(1, "SHADOW: lever 23 - control instruction at pc=%08h reads a multiply result from WB", pc_x);
+    $fatal(1, "SHADOW: control instruction at pc=%08h reads a multiply result from WB", pc_x);
 `endif
 
   logic br_taken;
@@ -983,7 +983,7 @@ module core_pl
     logic ref_v = 1'b0;
     always_ff @(posedge clk) ref_v <= rst_n;
     always_ff @(posedge clk) if (rst_n && ref_v && ({fp_a_x, fp_b_x, fp_c_x} !== {ref_a, ref_b, ref_c}))
-      $fatal(1, "SHADOW: levers 29/30 FP operand capture differs from the original formula");
+      $fatal(1, "SHADOW: FP operand capture differs from the original formula");
 `endif
 
     logic [31:0] busy;
@@ -1002,7 +1002,7 @@ module core_pl
                                            && !(miss_hold || md_hold) && !trap_taken && !lr && !halted))
        || ((ld_iss_nm && !miss_hold)  !== (valid_x && is_fpld_x
                                            && !(miss_hold || md_hold) && !trap_taken && !lr && !halted))))
-      $fatal(1, "SHADOW: lever 29 FP issue differs from the original formula at pc=%08h", pc_x);
+      $fatal(1, "SHADOW: FP issue differs from the original formula at pc=%08h", pc_x);
 `endif
     fpu_top #(.FLEN(FLEN)) u_fpu (
         .clk(clk), .rst_n(rst_n), .hold(miss_hold),
@@ -1098,7 +1098,7 @@ module core_pl
       ({tmm_m, tmm_w, tmm_r, tmm_pc} !==
        {(pred_target_x != {tsum_m[31:1], 1'b0}), (pred_target_x != {tsum_w[31:1], 1'b0}),
         (pred_target_x != {tsum_r[31:1], 1'b0}), (pred_target_x != tsum_pc)}))
-    $fatal(1, "SHADOW: sum-addressed target compare (lever 10b) diverged at pc=%08h", pc_x);
+    $fatal(1, "SHADOW: sum-addressed target compare diverged at pc=%08h", pc_x);
 `endif
   assign target_mismatch = is_jalr_x ? (br_tgt1_m ? tmm_m : (br_tgt1_w ? tmm_w : tmm_r))
                                      : tmm_pc;
@@ -1157,7 +1157,7 @@ module core_pl
 `ifndef SYNTHESIS
   always_ff @(posedge clk) if (rst_n) begin
     if (redirect_pending !== (mispredict | is_fence_i_x | trap_taken | is_mret_x | lr_nh))
-      $fatal(1, "SHADOW: redirect_pending (lever 10) diverged at pc=%08h", pc_x);
+      $fatal(1, "SHADOW: redirect_pending diverged at pc=%08h", pc_x);
   end
 `endif
 
@@ -1175,15 +1175,15 @@ module core_pl
   assign redirect_nh = !halted && redirect_pending_pc;
 `ifndef SYNTHESIS
   always_ff @(posedge clk) if (rst_n && !ex_hold && (redirect_nh !== redirect))
-    $fatal(1, "SHADOW: redirect_nh (lever 22) diverged at pc=%08h", pc_x);
+    $fatal(1, "SHADOW: redirect_nh diverged at pc=%08h", pc_x);
 `endif
 
 `ifndef SYNTHESIS
   always_ff @(posedge clk) if (rst_n && pc_ce) begin
     if (redirect_pending_pc !== redirect_pending)
-      $fatal(1, "SHADOW: pc redirect select (lever 19) diverged at pc=%08h", pc_x);
+      $fatal(1, "SHADOW: pc redirect select diverged at pc=%08h", pc_x);
     if (trap_taken_pc !== trap_taken)
-      $fatal(1, "SHADOW: pc trap select (lever 19) diverged at pc=%08h", pc_x);
+      $fatal(1, "SHADOW: pc trap select diverged at pc=%08h", pc_x);
   end
 `endif
 
@@ -1363,9 +1363,9 @@ module core_pl
   end
   always_ff @(posedge clk) if (rst_n && valid_m && m_cf && !halted) begin
     if (is_branch_m && (m_cmp_q !== br_golden(funct3_m, sh_rs1_m, rs2_d_m)))
-      $fatal(1, "SHADOW: lever 21 registered compare diverged at pc=%08h", pc_m);
+      $fatal(1, "SHADOW: registered compare diverged at pc=%08h", pc_m);
     if (m_target !== (is_jalr_m ? ((sh_rs1_m + sh_imm_m) & 32'hFFFF_FFFE) : (pc_m + sh_imm_m)))
-      $fatal(1, "SHADOW: lever 21 registered target diverged at pc=%08h", pc_m);
+      $fatal(1, "SHADOW: registered target diverged at pc=%08h", pc_m);
   end
   always_ff @(posedge clk) if (rst_n && !halted && late_m && valid_x
                                && (is_csr_x || is_mret_x || is_fence_i_x || illegal_x
@@ -1428,7 +1428,7 @@ module core_pl
 `ifndef SYNTHESIS
   always_ff @(posedge clk)
     if (rst_n && (result_w_d !== (is_mul_m ? mul_result_m : (is_fpi_m ? fpu_int_res : result_m))))
-      $fatal(1, "SHADOW: lever 26 result_w %08h, the old formula %08h at pc=%08h",
+      $fatal(1, "SHADOW: result_w %08h, the old formula %08h at pc=%08h",
              result_w_d, is_mul_m ? mul_result_m : result_m, pc_m);
 `endif
 
@@ -1614,7 +1614,7 @@ module core_pl
   assign wb_value_ref = (wb_sel_w == WB_MEM) ? load_data_ref : result_w;
   always_ff @(posedge clk)
     if (rst_n && (wb_sel_w == WB_MEM) && (load_data !== load_data_ref))
-      $fatal(1, "SHADOW: lever 24 load data %08h, the old formula %08h (f3 %b, addr %b) at pc=%08h",
+      $fatal(1, "SHADOW: load data %08h, the old formula %08h (f3 %b, addr %b) at pc=%08h",
              load_data, load_data_ref, funct3_w, result_w[1:0], pc_w);
 `endif
 

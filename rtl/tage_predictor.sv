@@ -124,7 +124,7 @@ module tage_predictor #(
                 $fatal(1, "SHADOW: TAGE carried index/tag is not this branch's fetch-time lookup, table %0d, pc=%08h",
                        s2, upd_pc);
         if (upd_base_idx_m !== upd_pc[2 +: BIDX])
-            $fatal(1, "SHADOW: TAGE registered base index (lever 18) diverged, pc=%08h", upd_pc);
+            $fatal(1, "SHADOW: TAGE registered base index diverged, pc=%08h", upd_pc);
     end
 `endif
 
